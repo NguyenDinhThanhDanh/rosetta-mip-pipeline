@@ -9,7 +9,7 @@ provenance file, so every output can be traced back to its sources.
 
 I'm a software developer coming from C/C++ and Java, mostly on production systems where data has to be right: pharmaceutical manufacturing and lottery winnings. I built this to learn Python's data stack (pandas, NumPy, matplotlib) on real scientific data rather than tutorials, and to see how habits from regulated environments (validation, traceability, tests) carry over to instrument data.
 
-Rosetta's RPC-MIP electron density was a good fit: public, well documented, and messy enough to be interesting, with gaps, fill values and near-empty files.
+Rosetta's RPC-MIP electron density was a good fit: public, well documented, and messy enough to be interesting, with gaps, a one-row file, and a quality index that goes outside its documented range.
 
 ## Data source
 
