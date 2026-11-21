@@ -1,0 +1,47 @@
+PDS_VERSION_ID    = PDS3
+/* Synthetic label for tests: 3 rows, 4 columns, 45 bytes per row. */
+RECORD_TYPE       = FIXED_LENGTH
+RECORD_BYTES      = 45
+FILE_RECORDS      = 3
+^TEST_TABLE       = ("TINY.TAB", 1 <BYTES>)
+DATA_SET_ID       = "TEST-DATASET-V1.0"
+
+OBJECT            = TEST_TABLE
+ INTERCHANGE_FORMAT = ASCII
+ ROWS             = 3
+ COLUMNS          = 4
+ ROW_BYTES        = 45
+ OBJECT            = COLUMN
+  NAME             = "UTC_TIME"
+  DATA_TYPE        = TIME
+  START_BYTE       = 1
+  BYTES            = 23
+  DESCRIPTION      = "UTC time of the
+                      measurement"
+ END_OBJECT        = COLUMN
+
+ OBJECT            = COLUMN
+  NAME             = "VALUE"
+  DATA_TYPE        = ASCII_REAL
+  START_BYTE       = 25
+  BYTES            = 7
+  UNIT             = "CM^-3"
+  MISSING_CONSTANT = -999.00
+ END_OBJECT        = COLUMN
+
+ OBJECT            = COLUMN
+  NAME             = "QUALITY"
+  DATA_TYPE        = ASCII_REAL
+  START_BYTE       = 33
+  BYTES            = 4
+  UNIT             = "N/A"
+ END_OBJECT        = COLUMN
+
+ OBJECT            = COLUMN
+  NAME             = "MODE"
+  DATA_TYPE        = CHARACTER
+  START_BYTE       = 39
+  BYTES            = 4
+ END_OBJECT        = COLUMN
+END_OBJECT        = TEST_TABLE
+END

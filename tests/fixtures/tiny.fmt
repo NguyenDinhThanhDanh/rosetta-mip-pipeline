@@ -1,0 +1,32 @@
+OBJECT            = COLUMN
+ NAME             = "UTC_TIME"
+ DATA_TYPE        = TIME
+ START_BYTE       = 1
+ BYTES            = 23
+ DESCRIPTION      = "UTC time of the
+                     measurement"
+END_OBJECT        = COLUMN
+
+OBJECT            = COLUMN
+ NAME             = "VALUE"
+ DATA_TYPE        = ASCII_REAL
+ START_BYTE       = 25
+ BYTES            = 7
+ UNIT             = "CM^-3"
+ MISSING_CONSTANT = -999.00
+END_OBJECT        = COLUMN
+
+OBJECT            = COLUMN
+ NAME             = "QUALITY"
+ DATA_TYPE        = ASCII_REAL
+ START_BYTE       = 33
+ BYTES            = 4
+ UNIT             = "N/A"
+END_OBJECT        = COLUMN
+
+OBJECT            = COLUMN
+ NAME             = "MODE"
+ DATA_TYPE        = CHARACTER
+ START_BYTE       = 39
+ BYTES            = 4
+END_OBJECT        = COLUMN
