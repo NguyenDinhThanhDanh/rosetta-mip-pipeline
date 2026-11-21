@@ -1,0 +1,148 @@
+# Data notes: RPC-MIP electron density (level 5)
+
+Every statement below was checked against the PDS3 label files (`.LBL`), the
+column format file (`MIP_DENSITY.FMT`) and the LPC2E user guide
+(*User Guide to the RPC-MIP Science Datasets in the ESA's PSA*,
+RPC-MIP-UG-LPC2E, issue 1.7, 2019-08-31, cited below as **UG**).
+Points marked **OPEN** need a decision before the cleaning code is written.
+
+## 1. Dataset
+
+| Item | Value | Source |
+|---|---|---|
+| Dataset ID | `RO-C-RPCMIP-5-PRL-V1.0` | label `DATA_SET_ID` |
+| Dataset name | `ROSETTA-ORBITER 67P RPCMIP 5 PRL V1.0` | label `DATA_SET_NAME` |
+| Processing level | 5 (derived data) | label `PROCESSING_LEVEL_ID`, `PRODUCT_TYPE = DDR`; UG §7 table of levels |
+| Mission phase | PRELANDING (PRL3 sub-phase: 2014-10-16 to 2014-11-18) | label `MISSION_PHASE_NAME`; UG appendix A.4 |
+| Producer | LPC2E (CNRS) | label `PRODUCER_ID` |
+| Product creation | 2019-09-16 | label `PRODUCT_CREATION_TIME` |
+| Archive | NASA PDS-SBN mirror of ESA PSA | `data/sources.txt` |
+
+So the guess in `CLAUDE.md` is confirmed for this dataset: level 5 = derived,
+PRL = prelanding.
+
+## 2. Files used
+
+| File | Rows | START_TIME (UTC) | STOP_TIME (UTC) |
+|---|---|---|---|
+| `RPCMIPS5DXX1411011707_00000` | 1 | 2014-11-01T17:07:48.961 | 2014-11-01T17:07:48.961 |
+| `RPCMIPS5DXX1411090405_01193` | 4106 | 2014-11-09T04:05:57.309 | 2014-11-09T23:59:54.632 |
+| `RPCMIPS5DXX1411100000_01141` | 2006 | 2014-11-10T00:00:05.332 | 2014-11-10T19:01:25.220 |
+| `RPCMIPS5DXX1411120330_00920` | 2039 | 2014-11-12T03:30:45.259 | 2014-11-12T18:50:45.412 |
+
+**File naming** (UG §7, Table 5): `RPCMIPS5DXXyymmddhhmn_xxxxx.TAB`, where
+`yymmddhhmn` is the start of observation and `xxxxx` the duration in minutes.
+L5 products are daily files (UG §7). Checked: start + duration matches
+STOP_TIME for every file (e.g. 04:05 + 1193 min = 23:58).
+
+Names in the labels are upper case; the files on the SBN mirror are lower case.
+The reader must match file names case-insensitively.
+
+## 3. File format
+
+- PDS3, detached label. Each `.LBL` points to its table with
+  `^DENSITY_TABLE = ("<FILE>.TAB", 1 <BYTES>)`.
+- The column definitions are **not** in the `.LBL`: the table object says
+  `^STRUCTURE = "MIP_DENSITY.FMT"`. That file lives in the dataset's
+  `label/` folder (UG §7: "These objects are stored as FMT files and can be
+  found in the LABEL directory"):
+  `https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/label/mip_density.fmt`.
+  The label parser therefore has to follow `^STRUCTURE` and read this file.
+- `RECORD_TYPE = FIXED_LENGTH`, `RECORD_BYTES = ROW_BYTES = 128`,
+  `INTERCHANGE_FORMAT = ASCII`, `COLUMNS = 11`.
+- **Fixed-width**, not delimited. Checked on all files: size is an exact
+  multiple of 128 and every record ends with CR LF (bytes 127–128).
+- Character columns are wrapped in double quotes. `START_BYTE`/`BYTES` in the
+  FMT point *inside* the quotes, so slicing by byte position gives the value
+  without quotes (but with trailing spaces, to strip).
+- `FILE_RECORDS` and `ROWS` in the label equal the actual number of rows in
+  every file. The reader should check this and fail if not.
+
+## 4. Columns (from `MIP_DENSITY.FMT`)
+
+Byte positions are 1-based, as in PDS.
+
+| # | Name | Type | Bytes | Unit | Meaning (FMT `DESCRIPTION`) |
+|---|---|---|---|---|---|
+| 1 | `ELECTRON_DENSITY_UTC_TIME` | TIME | 1–23 | – | UTC time of the density, `YYYY-MM-DDThh:mm:ss.sss` |
+| 2 | `DELTA_TIME` | ASCII_REAL F5.3 | 25–29 | s | Half the on-board acquisition duration |
+| 3 | `ELECTRON_DENSITY` | ASCII_REAL F9.2 | 31–39 | cm⁻³ | Plasma electron density |
+| 4 | `UNCERTAINTY_ELECTRON_DENSITY` | ASCII_REAL F9.2 | 41–49 | cm⁻³ | Estimated uncertainty of the density |
+| 5 | `QUALITY_SNR` | ASCII_REAL F4.2 | 51–54 | – | Quality of the plasma-frequency signature, 0 (worst) to 1 (best) |
+| 6 | `QUALITY_SPECTRUM` | ASCII_REAL F4.2 | 56–59 | – | Spectrum complexity quality, 0 (worst) to 1 (best) |
+| 7 | `DETECTION_RATE` | ASCII_REAL F4.2 | 61–64 | – | Detection rate in a 320 s (10 cycles) window centred on the value, 0 to 1 |
+| 8 | `SPECTRUM_UTC_TIME` | TIME | 66–88 | – | UTC **start** time of the spectrum used |
+| 9 | `INSTRUMENT_MODE` | CHARACTER A14 | 91–104 | – | Instrument mode (LDL, SDL) |
+| 10 | `TRANSMISSION_LEVEL` | CHARACTER A4 | 108–111 | – | Transmission level (Full, 1/2, 1/4, 1/8) |
+| 11 | `TMRATE` | CHARACTER A11 | 115–125 | – | Telemetry rate (Normal rate, Burst rate) |
+
+User-guide sections: column list in UG §8.7.1 (pp. 30–31); quality indexes
+in UG §9.2 (p. 34); caveats on the density in UG §9.7 (p. 39).
+
+**Timestamps.** UTC (label and UG §7 "time standards"), written without a
+`Z`. We parse them as UTC. Column 1 is the centre of the acquisition and
+column 8 the start (UG §8.7.1): column 1 = column 8 + `DELTA_TIME`.
+Checked on all 8152 rows: true to the millisecond. Column 1 is the time index.
+
+## 5. Missing values and flags
+
+- **No `MISSING_CONSTANT`** is defined anywhere: not in the labels, not in
+  the FMT. No fill value (such as -999 or 9999) appears in the data. A missing
+  density simply means no row (UG §9.7: density cannot always be retrieved).
+  So "replace missing constants with NaN" will be a no-op on this dataset; the
+  code still supports `MISSING_CONSTANT` in case a label defines one.
+- **No binary quality flag.** L5 has three continuous quality indexes
+  (columns 5–7), normalised 0–1 (UG §9.2). The UG asks users to "always
+  consider" them but **gives no threshold**.
+
+## 6. What the data actually contains (profiling of the four files)
+
+| Check | Result |
+|---|---|
+| Duplicate timestamps | 0 |
+| Non-monotonic timestamps | 0 |
+| Negative density or uncertainty | 0 |
+| Density range | 19.38 to 1153.60 cm⁻³ |
+| `INSTRUMENT_MODE` values | `LDL FULL`, `LDL WINDOW`, `SDL_AntiPhased` |
+| `TRANSMISSION_LEVEL` values | `1/2`, `FULL` |
+| `TMRATE` values | `Normal rate`, `Burst rate`, `Minimum` |
+| `DELTA_TIME` values | 3.010, 2.875, 0.400, 0.375 s |
+| `QUALITY_SNR`, `QUALITY_SPECTRUM` | within 0–1 |
+| `DETECTION_RATE` | 0.00 to **1.76** (see below) |
+
+## 7. Disagreements and open questions
+
+1. **DECIDED: `DETECTION_RATE` above 1.** The FMT and UG §9.2 say 0 to 1, but
+   318 rows have values up to 1.76. They are *exactly* the 318
+   `Burst rate` rows (file `..1411120330_00920`, 2014-11-12 09:02:58 to
+   09:12:29). A likely explanation is that burst mode makes more than 10
+   measurements per 320 s, so the normalisation overflows, but **the UG does
+   not say so**. Options: (a) keep the rows and just report them,
+   (b) flag them as "out of documented range" without removing them,
+   (c) remove them.
+   **Decision: (b).** Rows are kept; any quality index outside 0–1 is
+   flagged and counted in the cleaning report.
+2. **DECIDED: quality thresholds.** The UG gives no threshold, so we do
+   **not** filter on `QUALITY_SNR`, `QUALITY_SPECTRUM` or `DETECTION_RATE`.
+   The indexes are kept in the output so a user can filter later.
+3. **`TMRATE = "Minimum"`** appears in 2 rows (2014-11-09, last minutes of
+   the day) but the FMT lists only Normal and Burst. The UG does document a
+   minimum telemetry rate (appendix A.3.1), so the value is real; the FMT
+   description is just incomplete. No action proposed.
+4. **`INSTRUMENT_MODE`** holds mode + sub-mode (`LDL FULL`, `LDL WINDOW`,
+   `SDL_AntiPhased`), more than the "LDL, SDL" of the FMT. Consistent with the
+   UG (§4.1). No action proposed.
+5. **File `..1411011707_00000`** holds one single SDL measurement (duration
+   0 min). Valid, but almost useless for a time-series plot. Keep it as an
+   edge case or drop it from `sources.txt`?
+6. **LDL upper limit.** UG §9.7: in LDL mode the instrument cannot retrieve
+   densities above about 350 cm⁻³. The max LDL density here is 315 cm⁻³, so it
+   is consistent, but it means high-density periods are *missing*, not low.
+   UG §9.7 also warns that a blind time-windowed average can therefore be
+   biased. The README should say this about the resampled mean.
+
+## 8. Physically impossible values
+
+The only rule that needs no physics interpretation: density ≤ 0 and
+uncertainty < 0 are impossible. None in these files. No other range checks
+(upper bounds, etc.) are proposed, to avoid inventing physics.
