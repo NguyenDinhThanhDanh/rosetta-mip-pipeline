@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Raw archive data is downloaded, never committed (see data/sources.txt)
+data/raw/
+
+# Pipeline outputs; the README example plot is added explicitly with git add -f
+outputs/
+
+# Local project brief for Claude Code, never committed
+CLAUDE.md

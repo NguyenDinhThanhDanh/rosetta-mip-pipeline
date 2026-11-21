@@ -1,0 +1,2 @@
+# Fixture tables must keep their exact bytes (CR LF line endings)
+tests/fixtures/*.tab -text

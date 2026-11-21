@@ -1,0 +1,11 @@
+# Tool settings only: the project is run from the repository root,
+# not installed as a package.
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.pytest.ini_options]
+# Lets tests import the 'mip' package from the repository root.
+pythonpath = ["."]
+testpaths = ["tests"]

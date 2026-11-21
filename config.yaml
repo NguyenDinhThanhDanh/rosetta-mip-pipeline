@@ -1,0 +1,24 @@
+# Pipeline configuration. Paths are relative to the repository root.
+
+# List of archive URLs to download (one per line, '#' for comments)
+sources_file: data/sources.txt
+
+# Where downloaded .LBL / .TAB / .FMT files are stored (gitignored)
+raw_dir: data/raw
+
+# Column names, exactly as in MIP_DENSITY.FMT (see docs/DATA_NOTES.md)
+columns:
+  time: ELECTRON_DENSITY_UTC_TIME       # centre of acquisition, UTC; used as index
+  value: ELECTRON_DENSITY               # cm^-3
+  uncertainty: UNCERTAINTY_ELECTRON_DENSITY  # cm^-3
+  # Quality indexes documented as 0-1: out-of-range values are flagged, not removed
+  quality:
+    - QUALITY_SNR
+    - QUALITY_SPECTRUM
+    - DETECTION_RATE
+
+# Width of the fixed time windows for mean / std / count (pandas frequency string)
+resample_window: 10min
+
+# Each run writes to <output_dir>/<run_id>/ (gitignored)
+output_dir: outputs
