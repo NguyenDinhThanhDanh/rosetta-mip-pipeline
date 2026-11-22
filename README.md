@@ -34,7 +34,7 @@ user guide, is in [`docs/DATA_NOTES.md`](docs/DATA_NOTES.md).
 Requires Python 3.12 or newer, on Linux.
 
 ```bash
-git clone <this repository>
+git clone https://github.com/NguyenDinhThanhDanh/rosetta-mip-pipeline.git
 cd rosetta-mip-pipeline
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -92,6 +92,25 @@ mip/provenance.py   checksums and provenance record
 scripts/            download.py, run_pipeline.py
 tests/              pytest suite and fixtures/
 ```
+
+## How this was built
+
+I built this with an AI coding assistant (Claude Code, by Anthropic), one
+step at a time (data notes, download, label parser, reader, cleaning,
+resampling, plot, provenance, tests, CI, README), reviewing each step
+before moving to the next.
+
+- **My part:** choosing the dataset and the files, the data decisions
+  recorded in [`docs/DATA_NOTES.md`](docs/DATA_NOTES.md) (flag out-of-range
+  quality indexes rather than remove them, no quality threshold, 10-minute
+  window, keep the one-row file), reviewing every step, and the "Why I built
+  it" section.
+- **The assistant's part:** drafting the code, tests, CI configuration and
+  documentation, and checking the data notes against the labels and the user
+  guide.
+- **Rule throughout:** nothing about the data (column names, units, missing
+  values, flag meanings) was guessed. Anything the labels and the user guide
+  did not settle was brought to me as a decision.
 
 ## Limitations and next steps
 
