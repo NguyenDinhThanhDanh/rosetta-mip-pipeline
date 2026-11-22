@@ -4,7 +4,8 @@ Every statement below was checked against the PDS3 label files (`.LBL`), the
 column format file (`MIP_DENSITY.FMT`) and the LPC2E user guide
 (*User Guide to the RPC-MIP Science Datasets in the ESA's PSA*,
 RPC-MIP-UG-LPC2E, issue 1.7, 2019-08-31, cited below as **UG**).
-Points marked **OPEN** need a decision before the cleaning code is written.
+Points that needed a decision are marked **DECIDED** in section 7, with the
+decision taken and why.
 
 ## 1. Dataset
 
@@ -17,9 +18,6 @@ Points marked **OPEN** need a decision before the cleaning code is written.
 | Producer | LPC2E (CNRS) | label `PRODUCER_ID` |
 | Product creation | 2019-09-16 | label `PRODUCT_CREATION_TIME` |
 | Archive | NASA PDS-SBN mirror of ESA PSA | `data/sources.txt` |
-
-So the guess in `CLAUDE.md` is confirmed for this dataset: level 5 = derived,
-PRL = prelanding.
 
 ## 2. Files used
 
@@ -110,7 +108,7 @@ Checked on all 8152 rows: true to the millisecond. Column 1 is the time index.
 | `QUALITY_SNR`, `QUALITY_SPECTRUM` | within 0–1 |
 | `DETECTION_RATE` | 0.00 to **1.76** (see below) |
 
-## 7. Disagreements and open questions
+## 7. Disagreements and decisions
 
 1. **DECIDED: `DETECTION_RATE` above 1.** The FMT and UG §9.2 say 0 to 1, but
    318 rows have values up to 1.76. They are *exactly* the 318
@@ -132,9 +130,11 @@ Checked on all 8152 rows: true to the millisecond. Column 1 is the time index.
 4. **`INSTRUMENT_MODE`** holds mode + sub-mode (`LDL FULL`, `LDL WINDOW`,
    `SDL_AntiPhased`), more than the "LDL, SDL" of the FMT. Consistent with the
    UG (§4.1). No action proposed.
-5. **File `..1411011707_00000`** holds one single SDL measurement (duration
-   0 min). Valid, but almost useless for a time-series plot. Keep it as an
-   edge case or drop it from `sources.txt`?
+5. **DECIDED: file `..1411011707_00000`** holds one single SDL measurement
+   (duration 0 min). Valid, but almost useless for a time-series plot.
+   **Decision: kept**, as a real edge case: a one-row file must load, clean
+   and resample like any other. It shows as a lone point on 2014-11-01 in
+   the plot.
 6. **LDL upper limit.** UG §9.7: in LDL mode the instrument cannot retrieve
    densities above about 350 cm⁻³. The max LDL density here is 315 cm⁻³, so it
    is consistent, but it means high-density periods are *missing*, not low.
