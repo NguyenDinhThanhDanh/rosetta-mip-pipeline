@@ -14,6 +14,16 @@ from matplotlib.figure import Figure
 
 from mip.clean import FLAG_COLUMN
 
+# How to display PDS3 unit strings on an axis (matplotlib mathtext).
+# Only units actually met in our labels are listed; any other unit is shown
+# exactly as the label writes it, so nothing is guessed.
+DISPLAY_UNITS = {"CM^-3": "cm$^{-3}$"}
+
+
+def display_unit(pds_unit: str) -> str:
+    """Axis-friendly form of a label unit, or the unit unchanged if not listed."""
+    return DISPLAY_UNITS.get(pds_unit, pds_unit)
+
 
 def plot_density(
     df: pd.DataFrame,
@@ -74,7 +84,7 @@ def plot_density(
 
         ax.set_xlim(day, end)
         ax.set_yscale("log")
-        ax.set_ylabel(f"density [{unit}]")
+        ax.set_ylabel(f"density [{display_unit(unit)}]")
         ax.set_title(day.strftime("%Y-%m-%d"), loc="left", fontsize=9)
         ax.xaxis.set_major_locator(mdates.HourLocator(byhour=range(0, 24, 3)))
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
