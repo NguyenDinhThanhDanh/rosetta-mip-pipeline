@@ -29,4 +29,6 @@ OBJECT            = COLUMN
  DATA_TYPE        = CHARACTER
  START_BYTE       = 39
  BYTES            = 4
+ DESCRIPTION      = "Unmatched bracket in text, as in MIPLAP_PLASMA_DENSITY.FMT:
+                     LDL, SDL)"
 END_OBJECT        = COLUMN

@@ -52,6 +52,18 @@ def test_joins_multiline_description():
     assert time_col.description == "UTC time of the measurement"
 
 
+def test_set_spanning_two_lines_is_one_value():
+    # INSTRUMENT_ID = {"RPCMIP",\n "RPCLAP"} in the fixture, kept as written.
+    keywords = read_label(FIXTURES / "tiny.lbl").keywords
+    assert keywords["INSTRUMENT_ID"].startswith('{"RPCMIP",')
+    assert keywords["INSTRUMENT_ID"].endswith('"RPCLAP"}')
+
+
+def test_unmatched_bracket_inside_text_is_ignored():
+    mode = read_label(FIXTURES / "tiny.lbl").columns[3]
+    assert mode.description.endswith("LDL, SDL)")
+
+
 def test_structure_file_gives_same_columns_as_inline():
     inline = read_label(FIXTURES / "tiny.lbl")
     with_fmt = read_label(FIXTURES / "tiny_fmt.lbl")
@@ -80,6 +92,12 @@ def test_unclosed_object_raises(fixture_copy):
 
 def test_unclosed_quote_raises(fixture_copy):
     text = 'PDS_VERSION_ID = PDS3\nNOTE = "this string never ends\nROWS = 3\n'
+    with pytest.raises(LabelError, match="never closed"):
+        read_label(write_label(fixture_copy, text))
+
+
+def test_unclosed_set_raises(fixture_copy):
+    text = 'PDS_VERSION_ID = PDS3\nIDS = {"A", "B",\nROWS = 3\n'
     with pytest.raises(LabelError, match="never closed"):
         read_label(write_label(fixture_copy, text))
 

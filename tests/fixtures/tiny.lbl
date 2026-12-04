@@ -5,6 +5,9 @@ RECORD_BYTES      = 45
 FILE_RECORDS      = 3
 ^TEST_TABLE       = ("TINY.TAB", 1 <BYTES>)
 DATA_SET_ID       = "TEST-DATASET-V1.0"
+/* A set spanning two lines, as in the MIP/LAP cross-calibrated labels */
+INSTRUMENT_ID     = {"RPCMIP",
+                     "RPCLAP"}
 
 OBJECT            = TEST_TABLE
  INTERCHANGE_FORMAT = ASCII
@@ -42,6 +45,8 @@ OBJECT            = TEST_TABLE
   DATA_TYPE        = CHARACTER
   START_BYTE       = 39
   BYTES            = 4
+  DESCRIPTION      = "Unmatched bracket in text, as in MIPLAP_PLASMA_DENSITY.FMT:
+                      LDL, SDL)"
  END_OBJECT        = COLUMN
 END_OBJECT        = TEST_TABLE
 END

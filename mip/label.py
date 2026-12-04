@@ -2,8 +2,9 @@
 
 A PDS3 label is a list of ``KEY = VALUE`` statements. ``OBJECT = X`` ...
 ``END_OBJECT = X`` opens and closes a nested block, and the label ends with
-``END``. Values may be quoted strings spanning several lines, or
-parenthesised lists such as ``("FILE.TAB", 1 <BYTES>)``.
+``END``. Values may be quoted strings spanning several lines, parenthesised
+lists such as ``("FILE.TAB", 1 <BYTES>)``, or sets in braces such as
+``{"RPCMIP", "RPCLAP"}``; lists and sets may also span several lines.
 
 This module reads only what the pipeline needs: the top-level keywords,
 the single TABLE object, its pointer to the data file, and its COLUMN
@@ -64,8 +65,17 @@ class _Block:
 
 
 def _is_complete(value: str) -> bool:
-    """A value is complete when its quotes and parentheses are balanced."""
-    return value.count('"') % 2 == 0 and value.count("(") == value.count(")")
+    """A value is complete when its quotes, parentheses and braces are balanced.
+
+    Brackets inside quoted strings are ordinary text (a description may well
+    contain an unmatched ')'), so they are removed before counting.
+    """
+    if value.count('"') % 2 != 0:
+        return False
+    outside = re.sub(r'"[^"]*"', "", value)
+    parens_ok = outside.count("(") == outside.count(")")
+    braces_ok = outside.count("{") == outside.count("}")
+    return parens_ok and braces_ok
 
 
 def _statements(text: str) -> list[tuple[str, str]]:
@@ -100,7 +110,7 @@ def _statements(text: str) -> list[tuple[str, str]]:
             key, value = k, v
 
     if key is not None:
-        raise LabelError(f"value of {key} is never closed (missing quote or ')')")
+        raise LabelError(f"value of {key} is never closed (missing quote, ')' or '}}')")
     return statements
 
 
