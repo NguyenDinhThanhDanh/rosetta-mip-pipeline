@@ -1,0 +1,16 @@
+# Dataset: RO-C-RPCMIP/RPCLAP-5-PRL-V1.0 (MIP/LAP cross-calibrated density)
+# Selection: all 6 files of the dataset (coverage 2014-09-20 to 2014-10-25)
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/09/rpcmiplaps51409201111_00220.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/09/rpcmiplaps51409201111_00220.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/09/rpcmiplaps51409221424_00392.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/09/rpcmiplaps51409221424_00392.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/09/rpcmiplaps51409231007_00449.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/09/rpcmiplaps51409231007_00449.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/10/rpcmiplaps51410011406_00469.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/10/rpcmiplaps51410011406_00469.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/10/rpcmiplaps51410091110_00647.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/10/rpcmiplaps51410091110_00647.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/10/rpcmiplaps51410251315_00104.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/data/derived/2014/10/rpcmiplaps51410251315_00104.tab
+# Column format file referenced by every label (^STRUCTURE = "MIPLAP_PLASMA_DENSITY.FMT")
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/label/miplap_plasma_density.fmt

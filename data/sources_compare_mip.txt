@@ -1,0 +1,17 @@
+# Dataset: RO-C-RPCMIP-5-PRL-V1.0 (same as data/sources.txt)
+# Selection: the 6 days also covered by RO-C-RPCMIP/RPCLAP-5-PRL-V1.0,
+# used only for the MIP vs MIP/LAP comparison (see docs/DATA_NOTES.md)
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/09/rpcmips5dxx1409201031_00527.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/09/rpcmips5dxx1409201031_00527.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/09/rpcmips5dxx1409221005_00651.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/09/rpcmips5dxx1409221005_00651.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/09/rpcmips5dxx1409231005_00802.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/09/rpcmips5dxx1409231005_00802.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/10/rpcmips5dxx1410011005_00711.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/10/rpcmips5dxx1410011005_00711.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/10/rpcmips5dxx1410091005_00711.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/10/rpcmips5dxx1410091005_00711.tab
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/10/rpcmips5dxx1410250906_00890.lbl
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/data/derived/2014/10/rpcmips5dxx1410250906_00890.tab
+# Column format file referenced by every label (^STRUCTURE = "MIP_DENSITY.FMT")
+https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/label/mip_density.fmt

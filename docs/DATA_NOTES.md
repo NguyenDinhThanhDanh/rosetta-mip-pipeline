@@ -146,3 +146,154 @@ Checked on all 8152 rows: true to the millisecond. Column 1 is the time index.
 The only rule that needs no physics interpretation: density ≤ 0 and
 uncertainty < 0 are impossible. None in these files. No other range checks
 (upper bounds, etc.) are proposed, to avoid inventing physics.
+
+## 9. Cross-calibrated MIP/LAP density (used only for the comparison)
+
+Checked against the labels, `MIPLAP_PLASMA_DENSITY.FMT`, the dataset catalog
+(`catalog/dataset.cat`) and the *RPCMIP/RPCLAP Cross-Calibration Report*
+(RPCMIP_RPCLAP_CROSSCAL_REPORT, issue 1.1, 2019-08-31, cited below as
+**CCR**).
+
+### 9.1 Dataset and coverage
+
+| Item | Value | Source |
+|---|---|---|
+| Dataset ID | `RO-C-RPCMIP/RPCLAP-5-PRL-V1.0` (archive folder `ro-c-rpcmip_rpclap-5-prl-v1.0`) | label `DATA_SET_ID` |
+| Processing level | 5 (derived), `PRODUCT_TYPE = DDR` | label |
+| Producer | LPC2E, from RPC-MIP and RPC-LAP inputs | label `PRODUCER_ID`, `CALIBRATION_SOURCE_ID` |
+| Coverage | 2014-09-20T11:11:00.171 to 2014-10-25T14:59:59.141 | `dataset.cat` `START_TIME`, `STOP_TIME` |
+
+**The cross-calibrated dataset covers 2014-09-20 to 2014-10-25 only, so the
+comparison uses the 6 days present in both datasets: 20, 22 and 23 September
+and 1, 9 and 25 October 2014. The November files of section 2 are not
+compared.** The MIP files for those 6 days come from the same dataset as
+section 1 (`RO-C-RPCMIP-5-PRL-V1.0`) and are listed in
+`data/sources_compare_mip.txt`; the cross-calibrated files are in
+`data/sources_crosscal.txt`.
+
+| Cross-calibrated file | Rows | First time (UTC) | Last time (UTC) |
+|---|---|---|---|
+| `RPCMIPLAPS51409201111_00220` | 18226 | 2014-09-20T11:11:00.171 | 2014-09-20T14:51:59.248 |
+| `RPCMIPLAPS51409221424_00392` | 8879 | 2014-09-22T14:24:01.463 | 2014-09-22T20:57:00.599 |
+| `RPCMIPLAPS51409231007_00449` | 16556 | 2014-09-23T10:07:42.774 | 2014-09-23T17:36:58.963 |
+| `RPCMIPLAPS51410011406_00469` | 19955 | 2014-10-01T14:06:00.364 | 2014-10-01T21:55:56.802 |
+| `RPCMIPLAPS51410091110_00647` | 29210 | 2014-10-09T11:10:00.036 | 2014-10-09T21:57:11.550 |
+| `RPCMIPLAPS51410251315_00104` | 10791 | 2014-10-25T13:15:00.122 | 2014-10-25T14:59:59.141 |
+
+File naming as for MIP (UG Table 5): `RPCMIPLAPS5yymmddhhmn_xxxxx`, start
+time and duration in minutes. Unlike MIP, files are not daily: one file per
+RPC-LAP macro session (CCR §7.2).
+
+### 9.2 Format
+
+Same layout as the MIP files (section 3): detached PDS3 label, pointer
+`^PLASMA_DENSITY_TABLE = ("<FILE>.TAB", 1 <BYTES>)`, columns in
+`^STRUCTURE = "MIPLAP_PLASMA_DENSITY.FMT"` (dataset `label/` folder),
+`RECORD_TYPE = FIXED_LENGTH`, 97 bytes per row including CR LF, quoted
+character columns. Checked on all 6 files: size = rows × 97, every row ends
+with CR LF, `ROWS` matches the data.
+
+Two label features not met in the MIP labels needed a small parser extension
+(`mip/label.py`, with fixtures and tests):
+
+- a set of values in braces spanning two lines
+  (`DATA_SET_PARAMETER_NAME = {"PLASMA DENSITY", "ELECTRON DENSITY",` ...);
+- a description containing an unmatched `)` inside its quoted text
+  (`MIP_MODE`: "... LDL_Full, LDL_Window)").
+
+### 9.3 Columns (from `MIPLAP_PLASMA_DENSITY.FMT`)
+
+| # | Name | Type | Bytes | Unit | Meaning (FMT `DESCRIPTION`) |
+|---|---|---|---|---|---|
+| 1 | `PLASMA_DENSITY_UTC_TIME` | TIME | 1–23 | – | UTC time of the density, `YYYY-MM-DDThh:mm:ss.sss` |
+| 2 | `DELTA_TIME` | ASCII_REAL F6.4 | 25–30 | s | Estimated uncertainty of the time |
+| 3 | `PLASMA_DENSITY` | ASCII_REAL F9.2 | 32–40 | cm⁻³ | Plasma density |
+| 4 | `UNCERTAINTY_PLASMA_DENSITY` | ASCII_REAL F9.2 | 42–50 | cm⁻³ | Estimated uncertainty of the density |
+| 5 | `QUALITY` | ASCII_REAL F4.2 | 52–55 | – | Quality of the cross-calibration, 0 (worst) to 1 (best) |
+| 6 | `LAP_MODE` | CHARACTER A2 | 58–59 | – | RPC-LAP input: I1, I2 (ion current), V1, V2 (floating potential) |
+| 7 | `LAP_MACRO` | ASCII_INTEGER I3 | 62–64 | – | RPC-LAP macro ID |
+| 8 | `MIP_MODE` | CHARACTER A14 | 67–80 | – | RPC-MIP mode: SDL_E1, SDL_E2, SDL_Phased, SDL_AntiPhased, LDL_Full, LDL_Window |
+| 9 | `MIP_TMRATE` | CHARACTER A11 | 84–94 | – | RPC-MIP telemetry rate |
+
+Differences from the MIP columns that matter for the comparison:
+
+- **`DELTA_TIME` does not mean the same thing.** In MIP it is half the
+  acquisition time; here it is half the delay between two RPC-LAP
+  measurements (CCR §4.4.4). It is not used.
+- **Mode names are spelled differently**: `LDL_Full` here, `LDL FULL` in MIP.
+  Only the `LDL` / `SDL` prefix can be compared between the two datasets.
+- **One quality index** instead of three. CCR §4.4.3 defines it from the
+  number of MIP densities used in each fitting window (range 0.1 to 1).
+- **Timestamps are RPC-LAP times** (CCR §7.1): about one value every 0.55 s,
+  against one every 10–30 s for MIP.
+
+### 9.4 Missing values and profiling
+
+No `MISSING_CONSTANT` in the labels or the FMT, and no fill value in the data.
+
+| Check | Result (all 6 files, 103,617 rows) |
+|---|---|
+| Duplicate / non-monotonic timestamps | 0 / 0 |
+| Density | 0.31 to 513.06 cm⁻³, none ≤ 0 |
+| Uncertainty | 0.03 to 152.73 cm⁻³, none < 0 |
+| `QUALITY` | 0.10 to 0.75, never outside 0–1 |
+| Time step | median 0.554 s; gaps of up to about 6 h inside a file (CCR §7.2: files are not evenly spaced) |
+| `LAP_MODE`, `LAP_MACRO` | `I1` and `803` in every row |
+| `MIP_MODE`, `MIP_TMRATE` | `LDL_Full` and `Normal rate` in every row |
+
+Macro 803 is one of the RPC-LAP macros used with MIP in LDL mode (CCR §2.4
+table); in LDL mode LAP probe 2 is the MIP transmitter, so only probe 1
+(`I1`) is available. So on these 6 days the cross-calibrated density was
+derived only from MIP LDL densities.
+
+### 9.5 The two series are not independent
+
+The cross-calibrated density is RPC-LAP data **fitted to the MIP densities**:
+
+- MIP L5 densities "are used as reference values" in the derivation
+  (CCR §2.1);
+- only MIP points with `QUALITY_SNR × QUALITY_SPECTRUM ≥ 0.3` are used
+  (CCR §4.1);
+- the fit is done in 20-minute windows overlapping by 10 minutes, and only
+  where there are at least 10 simultaneous MIP and LAP points (CCR §4.3.3).
+
+So agreement between MIP and the cross-calibrated density is partly built
+in. The comparison is a consistency check between two published products,
+not an independent validation of MIP.
+
+Two more points from CCR §7.2 that affect how results can be read:
+
+- the cross-calibrated density can extend beyond MIP's measurable range (for
+  example above about 350 cm⁻³ in LDL mode), where there is no MIP point to
+  compare with;
+- in that situation its `QUALITY` is lowered artificially, and "applying
+  filters based on quality indexes can be misleading". This supports the
+  section 7 decision not to filter on quality.
+
+Related to section 7, point 1: CCR §4.4.3 says the cross-calibration
+quality is normalised by the theoretical number of MIP densities in Normal
+mode, so it "can be higher than 1" when burst-mode MIP data are used
+(capped at 1 there). That is the same mechanism suggested for MIP's
+`DETECTION_RATE` above 1, but the user guide still does not state it for
+`DETECTION_RATE`.
+
+### 9.6 The MIP files for the same 6 days
+
+Same dataset, format and columns as sections 1–4; read with no change to the
+reader.
+
+| MIP file | Rows | First time (UTC) | Last time (UTC) |
+|---|---|---|---|
+| `RPCMIPS5DXX1409201031_00527` | 2040 | 2014-09-20T10:31:21.187 | 2014-09-20T19:18:49.197 |
+| `RPCMIPS5DXX1409221005_00651` | 2923 | 2014-09-22T10:05:55.943 | 2014-09-22T20:57:50.606 |
+| `RPCMIPS5DXX1409231005_00802` | 1846 | 2014-09-23T10:05:55.972 | 2014-09-23T23:28:35.853 |
+| `RPCMIPS5DXX1410011005_00711` | 1807 | 2014-10-01T10:05:56.201 | 2014-10-01T21:57:13.515 |
+| `RPCMIPS5DXX1410091005_00711` | 2895 | 2014-10-09T10:05:56.429 | 2014-10-09T21:57:13.744 |
+| `RPCMIPS5DXX1410250906_00890` | 4195 | 2014-10-25T09:06:23.536 | 2014-10-25T23:57:14.203 |
+
+15,706 rows: no duplicate or non-monotonic timestamps, density 9.85 to
+315.48 cm⁻³, all `Normal rate`, no `DETECTION_RATE` above 1. Every row is
+`LDL FULL` except one `SDL_AntiPhased` row (2014-09-23T23:28:35.853), which
+falls after the cross-calibrated file of that day ends (17:36:58). **So every
+MIP point that overlaps the cross-calibrated data is in LDL mode**: a split by
+mode will have an LDL group only on these days.
