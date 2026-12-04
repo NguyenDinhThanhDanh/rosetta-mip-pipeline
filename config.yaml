@@ -1,24 +1,42 @@
 # Pipeline configuration. Paths are relative to the repository root.
 
-# List of archive URLs to download (one per line, '#' for comments)
-sources_file: data/sources.txt
-
 # Where downloaded .LBL / .TAB / .FMT files are stored (gitignored)
 raw_dir: data/raw
 
-# Column names, exactly as in MIP_DENSITY.FMT (see docs/DATA_NOTES.md)
-columns:
-  time: ELECTRON_DENSITY_UTC_TIME       # centre of acquisition, UTC; used as index
-  value: ELECTRON_DENSITY               # cm^-3
-  uncertainty: UNCERTAINTY_ELECTRON_DENSITY  # cm^-3
-  # Quality indexes documented as 0-1: out-of-range values are flagged, not removed
-  quality:
-    - QUALITY_SNR
-    - QUALITY_SPECTRUM
-    - DETECTION_RATE
-
-# Width of the fixed time windows for mean / std / count (pandas frequency string)
-resample_window: 10min
-
 # Each run writes to <output_dir>/<run_id>/ (gitignored)
 output_dir: outputs
+
+# How to read each product type. Column names exactly as in its .FMT file
+# (see docs/DATA_NOTES.md). Quality indexes documented as 0-1: out-of-range
+# values are flagged, not removed. An empty quality list skips that rule.
+datasets:
+  mip:            # RO-C-RPCMIP-5-PRL-V1.0, MIP_DENSITY.FMT
+    columns:
+      time: ELECTRON_DENSITY_UTC_TIME            # centre of acquisition, UTC; index
+      value: ELECTRON_DENSITY                    # cm^-3
+      uncertainty: UNCERTAINTY_ELECTRON_DENSITY  # cm^-3
+      quality: [QUALITY_SNR, QUALITY_SPECTRUM, DETECTION_RATE]
+      mode: INSTRUMENT_MODE                      # LDL / SDL (+ sub-mode)
+  crosscal:       # RO-C-RPCMIP/RPCLAP-5-PRL-V1.0, MIPLAP_PLASMA_DENSITY.FMT
+    columns:
+      time: PLASMA_DENSITY_UTC_TIME              # RPC-LAP time stamps, UTC; index
+      value: PLASMA_DENSITY                      # cm^-3
+      uncertainty: UNCERTAINTY_PLASMA_DENSITY    # cm^-3
+      quality: [QUALITY]
+      mode: MIP_MODE                             # LDL_... / SDL_...
+
+# Main run: python -m scripts.run_pipeline (MIP, 1-12 November 2014)
+pipeline:
+  sources:
+    mip: data/sources.txt   # archive URLs, one per line, '#' for comments
+  resample_window: 10min    # pandas frequency string
+
+# Comparison run: python -m scripts.run_compare
+# (the 6 days covered by both datasets, see DATA_NOTES section 9)
+compare:
+  sources:
+    mip: data/sources_compare_mip.txt
+    crosscal: data/sources_crosscal.txt
+  window: 10min    # both series are resampled into the same windows
+  min_count: 3     # only compare windows with at least this many points on each side
+  match_tolerance: 30s   # point matching: nearest cross-cal point within this time

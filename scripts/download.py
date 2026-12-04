@@ -1,11 +1,13 @@
-"""Download the archive files listed in the sources file into the raw data folder.
+"""Download the archive files listed in the sources files into the raw data folder.
 
 Usage (from the repository root):
     python -m scripts.download               # uses config.yaml
     python -m scripts.download --force       # re-download files already present
 
-The sources file holds one URL per line; blank lines and lines starting
-with '#' are ignored. Files already on disk are skipped unless --force is given.
+Downloads every sources file named in config.yaml (the main run and the
+comparison run). A sources file holds one URL per line; blank lines and
+lines starting with '#' are ignored. Files already on disk are skipped
+unless --force is given.
 """
 
 import argparse
@@ -16,20 +18,22 @@ from urllib.parse import urlparse
 import requests
 import yaml
 
+from mip.dataset import read_sources
+
 logger = logging.getLogger("download")
 
 # Seconds to wait for the server before giving up on one file.
 TIMEOUT_S = 60
 
 
-def read_sources(path: Path) -> list[str]:
-    """Return the URLs listed in the sources file, skipping comments and blanks."""
-    urls = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#"):
-            urls.append(line)
-    return urls
+def sources_files(config: dict) -> list[Path]:
+    """Every sources file named in the run sections of config.yaml, in order."""
+    files: list[Path] = []
+    for run in ("pipeline", "compare"):
+        for path in config.get(run, {}).get("sources", {}).values():
+            if Path(path) not in files:
+                files.append(Path(path))
+    return files
 
 
 def download_file(url: str, dest_dir: Path, force: bool = False) -> Path:
@@ -70,10 +74,11 @@ def main() -> None:
     raw_dir = Path(config["raw_dir"])
     raw_dir.mkdir(parents=True, exist_ok=True)
 
-    urls = read_sources(Path(config["sources_file"]))
-    logger.info("%d files listed in %s", len(urls), config["sources_file"])
-    for url in urls:
-        download_file(url, raw_dir, force=args.force)
+    for sources in sources_files(config):
+        urls = read_sources(sources)
+        logger.info("%d files listed in %s", len(urls), sources)
+        for url in urls:
+            download_file(url, raw_dir, force=args.force)
 
 
 if __name__ == "__main__":

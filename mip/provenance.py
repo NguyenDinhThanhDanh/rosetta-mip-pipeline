@@ -3,9 +3,10 @@
 Each run writes ``provenance.json`` next to its outputs with:
   - when it ran, and which code (git commit, plus whether the working tree
     had uncommitted changes) and library versions produced it
-  - the dataset ID, and every input file with its size and SHA-256 checksum
-  - the parameters used (window, column names)
-  - the cleaning report (rows in, removed per rule, flagged, rows out)
+  - for each dataset used: its ID, sources file, column names, every input
+    file with its size and SHA-256 checksum, and its cleaning report
+    (rows in, removed per rule, flagged, rows out)
+  - the parameters of the run (window, thresholds)
   - every output file with its SHA-256 checksum
 
 With this file, anyone can check that they have the same inputs (checksums)
@@ -67,14 +68,21 @@ def git_state(repo_dir: Path) -> dict:
 
 def build_provenance(
     run_id: str,
-    dataset_id: str,
-    inputs: list[Path],
+    datasets: dict[str, dict],
     parameters: dict,
-    cleaning_report: dict,
     outputs: list[Path],
     repo_dir: Path,
 ) -> dict:
-    """Assemble the provenance record as a JSON-serialisable dict."""
+    """Assemble the provenance record as a JSON-serialisable dict.
+
+    ``datasets`` maps a name (e.g. "mip", "crosscal") to its entry: at least
+    "dataset_id", "inputs" (list of paths) and "cleaning_report". Each input
+    path is replaced by its name, size and SHA-256 checksum.
+    """
+    described = {
+        name: {**entry, "inputs": [describe_file(p) for p in entry["inputs"]]}
+        for name, entry in datasets.items()
+    }
     return {
         "run_id": run_id,
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -83,12 +91,22 @@ def build_provenance(
             "python": platform.python_version(),
             "packages": {name: version(name) for name in TRACKED_PACKAGES},
         },
-        "dataset_id": dataset_id,
-        "inputs": [describe_file(p) for p in inputs],
+        "datasets": described,
         "parameters": parameters,
-        "cleaning_report": cleaning_report,
         "outputs": [describe_file(p) for p in outputs],
     }
+
+
+def new_run_dir(output_dir: Path) -> tuple[str, Path]:
+    """Create outputs/<run_id>/ for a new run and return (run_id, folder).
+
+    The run ID is the UTC time (sortable). Creating the folder fails if it
+    already exists, so a run never overwrites an earlier one.
+    """
+    run_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    run_dir = Path(output_dir) / run_id
+    run_dir.mkdir(parents=True)
+    return run_id, run_dir
 
 
 def write_provenance(record: dict, path: Path) -> Path:
