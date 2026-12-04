@@ -4,6 +4,8 @@ A small Python pipeline that loads, validates, cleans, resamples and plots
 electron density data from the Rosetta RPC-MIP mutual impedance probe.
 Each run records its inputs, parameters and cleaning results in a
 provenance file, so every output can be traced back to its sources.
+A second run compares MIP with the cross-calibrated MIP/LAP density on the
+days both datasets cover.
 
 ## Why I built it
 
@@ -22,9 +24,18 @@ Rosetta's RPC-MIP electron density was a good fit: public, well documented, and 
 - **Documentation:** *User Guide to the RPC-MIP Science Datasets in the ESA's
   PSA*, RPC-MIP-UG-LPC2E, issue 1.7, 2019
   ([PDF](https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip-5-prl-v1.0/document/rpc-mip-ug-lpc2e.pdf)).
-- **Credit:** the data were produced by the RPC-MIP team at LPC2E
-  (CNRS, Orléans), within the Rosetta Plasma Consortium. Rosetta was an ESA
-  mission. This repository only reads the published values.
+- **Comparison dataset:** `RO-C-RPCMIP/RPCLAP-5-PRL-V1.0`, MIP/LAP
+  cross-calibrated plasma density (level 5), 2014-09-20 to 2014-10-25, listed
+  in [`data/sources_crosscal.txt`](data/sources_crosscal.txt), with the MIP
+  files for the same 6 days in
+  [`data/sources_compare_mip.txt`](data/sources_compare_mip.txt):
+  <https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/>.
+  Documented in the *RPCMIP/RPCLAP Cross-Calibration Report*, issue 1.1, 2019
+  ([PDF](https://pdssbn.astro.umd.edu/holdings/ro-c-rpcmip_rpclap-5-prl-v1.0/document/rpc_miplap_crosscal_report.pdf)).
+- **Credit:** the MIP data were produced by the RPC-MIP team at LPC2E
+  (CNRS, Orléans), within the Rosetta Plasma Consortium; the cross-calibrated
+  data jointly by the RPC-MIP team and the RPC-LAP team (IRFU, Uppsala).
+  Rosetta was an ESA mission. This repository only reads the published values.
 
 What each column means, and every point checked against the labels and the
 user guide, is in [`docs/DATA_NOTES.md`](docs/DATA_NOTES.md).
@@ -40,20 +51,23 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-python -m scripts.download        # fetch the files listed in data/sources.txt
+python -m scripts.download        # fetch the files listed in all data/sources*.txt
 python -m scripts.run_pipeline    # read, clean, resample, plot, write provenance
+python -m scripts.run_compare     # MIP vs cross-calibrated MIP/LAP (see Comparison)
 pytest                            # run the tests (synthetic fixtures, no download needed)
 ```
 
-Settings (file list, window size, column names, output folder) are in
+Settings (file lists, window size, column names, output folder) are in
 [`config.yaml`](config.yaml). Each run writes a new folder
-`outputs/<UTC run time>/` containing:
+`outputs/<UTC run time>/`. The main run writes:
 
 | File | Content |
 |---|---|
 | `density.png` | the plot |
 | `density_resampled.csv` | mean, standard deviation and count per time window |
-| `provenance.json` | input files with SHA-256 checksums, dataset ID, parameters, cleaning report, git commit, library versions, output checksums |
+| `provenance.json` | per dataset: input files with SHA-256 checksums, dataset ID, cleaning report; plus parameters, git commit, library versions, output checksums |
+
+The comparison run's outputs are listed in [Comparison](#comparison-with-the-miplap-cross-calibrated-density).
 
 ## Example output
 
@@ -62,6 +76,61 @@ Settings (file list, window size, column names, output folder) are in
 Grey dots are the measurements. Orange dots are measurements flagged
 because a quality index is outside its documented 0–1 range; they are kept.
 The blue line is the 10-minute mean, and it breaks wherever there is no data.
+
+## Comparison with the MIP/LAP cross-calibrated density
+
+`python -m scripts.run_compare` compares MIP's electron density with the
+cross-calibrated MIP/LAP plasma density, using published values only. The
+cross-calibrated dataset covers 2014-09-20 to 2014-10-25, so the comparison
+uses the 6 days present in both datasets (20, 22, 23 September and 1, 9, 25
+October 2014); the November files above are not compared.
+
+Both datasets go through the same reader and cleaning rules, then
+([`mip/compare.py`](mip/compare.py)):
+
+- **Windows:** both series are resampled into the same 10-minute windows; a
+  window is compared only if each side has at least 3 points. Windows left out
+  are counted.
+- **Points:** each MIP point is matched to the nearest cross-calibrated point
+  within 30 s. Unmatched points are kept and counted.
+- **Metrics:** ratio MIP / cross-calibrated, difference, and log10 of the
+  ratio; median ratio with its interquartile range, and Pearson and Spearman
+  correlation of the log10 values, overall, per day and per MIP mode
+  (LDL / SDL).
+
+Outputs: `comparison.csv` (one row per window), `comparison_stats.json`
+(counts and summaries), three plots (both series over time, ratio over time,
+scatter), and `provenance.json` with both datasets' checksums and cleaning
+reports. Window size, minimum count and matching tolerance are in
+`config.yaml`.
+
+![MIP vs cross-calibrated MIP/LAP density, 6 days in September-October 2014](docs/example_comparison_scatter.png)
+
+| | 10-minute windows | Matched points |
+|---|---|---|
+| Compared | 112 (none left out) | 5,288 of 15,706 MIP points (the others have no cross-calibrated point within 30 s) |
+| Median ratio MIP / cross-cal | 1.000 | 0.992 |
+| Interquartile range of the ratio | 0.967 – 1.017 | 0.876 – 1.122 |
+| Correlation of log10 values (Pearson / Spearman) | 0.973 / 0.966 | 0.778 / 0.809 |
+
+Per day, the window median ratio is between 0.936 (22 September) and 1.013
+(25 October).
+
+**Limitations of this comparison:**
+
+- **The two series are not independent.** The cross-calibrated density is
+  RPC-LAP data fitted to the MIP densities in 20-minute windows (report §2.1,
+  §4.1, §4.3.3), so part of the agreement is built in. This is a consistency
+  check between two published products, not a validation of MIP.
+- **One mode only.** On these days every MIP point that overlaps the
+  cross-calibrated data was taken in LDL mode, so the split by mode has an LDL
+  group only.
+- **Where MIP cannot measure, there is nothing to compare.** The
+  cross-calibrated density can extend beyond MIP's measurable range (report
+  §7.2); those values have no MIP counterpart and do not enter the statistics.
+- **The thresholds are choices**, not results: 10-minute windows, at least 3
+  points, 30 s tolerance. They are recorded in each run's provenance file.
+- The numbers are reported, not interpreted physically.
 
 ## Design choices
 
@@ -87,9 +156,11 @@ mip/label.py        PDS3 label parser (.LBL and its .FMT structure file)
 mip/reader.py       fixed-width table -> typed pandas DataFrame, checked against the label
 mip/clean.py        cleaning rules and report
 mip/resample.py     fixed time windows: mean, std, count
-mip/plot.py         density plot
+mip/dataset.py      load one dataset from its sources list: read, check, stack, clean
+mip/compare.py      MIP vs cross-calibrated: window and point alignment, ratio metrics
+mip/plot.py         density plot and comparison plots
 mip/provenance.py   checksums and provenance record
-scripts/            download.py, run_pipeline.py
+scripts/            download.py, run_pipeline.py, run_compare.py
 tests/              pytest suite and fixtures/
 ```
 
@@ -117,8 +188,12 @@ before moving to the next.
 - **Measured values only.** In LDL mode MIP cannot measure densities above
   about 350 cm⁻³ (user guide §9.7), so window means describe what was
   measured, not the full plasma. The pipeline does not correct for this.
-- **Compare with RPC-LAP:** overlay the MIP/LAP cross-calibrated densities
-  (`RO-C-RPCMIP_RPCLAP-5-PRL-V1.0`) for the same period and report their ratio.
+- **An independent comparison:** the MIP/LAP comparison above is not
+  independent (the cross-calibrated density is fitted to MIP). An independent
+  check would need a density product that does not use MIP as input.
+- **More comparison days:** only the 6 prelanding days covered by the
+  cross-calibrated dataset are compared; later mission phases would need the
+  matching cross-calibrated and MIP datasets.
 - **More mission phases:** only a few days of the prelanding phase are used;
   the escort and extension datasets use the same format.
 - **Volume:** the reader converts row by row, which is clear but slow; the full
