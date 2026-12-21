@@ -1,5 +1,23 @@
-# Tool settings only: the project is run from the repository root,
-# not installed as a package.
+# The pipeline runs from the repository root. Installing the project
+# (`pip install -e .`) is only needed for the optional C++ reader: it compiles
+# src/fastreader.cpp into mip._fastreader. Dependencies stay pinned in
+# requirements.txt.
+
+[build-system]
+requires = ["scikit-build-core==0.11.6", "pybind11==3.0.1"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "rosetta-mip-pipeline"
+version = "0.2.0"
+description = "Load, validate, clean, resample and plot Rosetta RPC-MIP electron density"
+requires-python = ">=3.12"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+wheel.packages = ["mip"]
+# Keep the CMake build between installs, so a rebuild only recompiles what changed.
+build-dir = "build/{wheel_tag}"
 
 [tool.ruff]
 target-version = "py312"

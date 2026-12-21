@@ -13,3 +13,7 @@ outputs/
 
 # Local project brief for Claude Code, never committed
 CLAUDE.md
+
+# C++ extension build (pip install -e .)
+build/
+*.so
