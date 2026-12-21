@@ -24,10 +24,63 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Build the C++ reader
+        run: pip install -e .
+
+      # The C++ tests skip themselves when the extension is missing; this step
+      # makes sure they cannot be skipped here.
+      - name: Check the C++ reader is importable
+        run: python -c "import mip._fastreader"
+
       - name: Lint (ruff)
         run: |
           ruff check .
           ruff format --check .
 
-      - name: Tests (pytest)
+      - name: Tests (pytest, both reader backends)
         run: pytest -v
+
+      - name: Benchmark script runs (small file)
+        run: python -m scripts.benchmark_reader --rows 10000 --repeat 1
+
+  sanitizers:
+    # The C++ reader built in debug mode with AddressSanitizer (out-of-bounds
+    # reads, use after free) and UndefinedBehaviorSanitizer (overflow, bad
+    # shifts...). Any report fails the job.
+    name: C++ reader under ASan and UBSan
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build the C++ reader with sanitizers
+        run: >
+          pip install -e .
+          -Cbuild-dir=build/sanitize
+          -Ccmake.build-type=Debug
+          -Ccmake.define.MIP_SANITIZE=ON
+
+      # Python itself is not built with ASan, so the ASan runtime is preloaded,
+      # with the C++ runtime: otherwise ASan cannot hook C++ exceptions and the
+      # first one thrown aborts the process. PYTHONMALLOC=malloc sends Python's
+      # own allocations through malloc, so ASan sees the edges of every buffer.
+      # Leak detection is off: CPython does not free everything at exit.
+      # pytest -s: a sanitizer report goes to stderr, which pytest would
+      # otherwise capture and lose when the process stops.
+      - name: Reader tests under the sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+          UBSAN_OPTIONS: print_stacktrace=1
+          PYTHONMALLOC: malloc
+        run: |
+          export LD_PRELOAD="$(gcc -print-file-name=libasan.so) $(gcc -print-file-name=libstdc++.so)"
+          python -c "import mip._fastreader"
+          pytest -s -v tests/test_reader.py tests/test_fastreader.py tests/test_benchmark.py
