@@ -20,6 +20,7 @@ import yaml
 from mip.dataset import load_dataset
 from mip.plot import plot_density
 from mip.provenance import build_provenance, new_run_dir, write_provenance
+from mip.reader import resolve_backend
 from mip.resample import resample
 
 logger = logging.getLogger("run_pipeline")
@@ -39,6 +40,7 @@ def main() -> None:
     run = config["pipeline"]
     window = run["resample_window"]
     sources_file = Path(run["sources"]["mip"])
+    backend = resolve_backend(config["reader_backend"])  # after any fallback
 
     # 1. Read, check and clean every listed file. 2. Resample.
     mip = load_dataset(
@@ -46,6 +48,7 @@ def main() -> None:
         sources_file,
         Path(config["raw_dir"]),
         config["datasets"]["mip"]["columns"],
+        backend,
     )
     value = mip.columns["value"]
     stats = resample(mip.data, value, window)
@@ -68,7 +71,11 @@ def main() -> None:
     record = build_provenance(
         run_id=run_id,
         datasets={"mip": mip.provenance_entry(sources_file)},
-        parameters={"config_file": str(args.config), "resample_window": window},
+        parameters={
+            "config_file": str(args.config),
+            "reader_backend": backend,
+            "resample_window": window,
+        },
         outputs=[plot_path, csv_path],
         repo_dir=REPO_DIR,
     )

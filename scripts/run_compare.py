@@ -30,6 +30,7 @@ from mip.plot import (
     plot_comparison_timeseries,
 )
 from mip.provenance import build_provenance, new_run_dir, write_provenance
+from mip.reader import resolve_backend
 
 logger = logging.getLogger("run_compare")
 
@@ -47,11 +48,12 @@ def main() -> None:
     config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     run = config["compare"]
     raw_dir = Path(config["raw_dir"])
+    backend = resolve_backend(config["reader_backend"])  # after any fallback
 
     # 1. Load and clean both datasets with the same rules.
     datasets = {
         name: load_dataset(
-            name, Path(sources), raw_dir, config["datasets"][name]["columns"]
+            name, Path(sources), raw_dir, config["datasets"][name]["columns"], backend
         )
         for name, sources in run["sources"].items()
     }
@@ -104,6 +106,7 @@ def main() -> None:
         },
         parameters={
             "config_file": str(args.config),
+            "reader_backend": backend,
             "window": run["window"],
             "min_count": run["min_count"],
             "match_tolerance": run["match_tolerance"],

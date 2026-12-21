@@ -77,17 +77,20 @@ def check_same_product_type(labels: list[TableLabel]) -> None:
 
 
 def load_dataset(
-    name: str, sources_file: Path, raw_dir: Path, columns: dict
+    name: str, sources_file: Path, raw_dir: Path, columns: dict, backend: str = "python"
 ) -> Dataset:
     """Read every file listed in ``sources_file``, stack them and clean them.
 
     ``columns`` comes from config.yaml: time, value, uncertainty, quality.
+    ``backend`` is the table reader: "python" or "cpp" (see mip.reader).
     """
     paths = label_paths(sources_file, raw_dir)
     if not paths:
         raise ValueError(f"no .LBL file listed in {sources_file}")
 
-    tables, labels = zip(*(read_table(p, columns["time"]) for p in paths), strict=True)
+    tables, labels = zip(
+        *(read_table(p, columns["time"], backend) for p in paths), strict=True
+    )
     labels = list(labels)
     check_same_product_type(labels)
 

@@ -6,6 +6,11 @@ raw_dir: data/raw
 # Each run writes to <output_dir>/<run_id>/ (gitignored)
 output_dir: outputs
 
+# Table reader: python (the reference) or cpp (the C++ extension, built by
+# `pip install -e .`; if it is not built, python is used with a warning).
+# Both give identical results. The one used is recorded in provenance.json.
+reader_backend: python
+
 # How to read each product type. Column names exactly as in its .FMT file
 # (see docs/DATA_NOTES.md). Quality indexes documented as 0-1: out-of-range
 # values are flagged, not removed. An empty quality list skips that rule.
