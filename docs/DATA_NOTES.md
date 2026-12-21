@@ -113,9 +113,14 @@ Checked on all 8152 rows: true to the millisecond. Column 1 is the time index.
 1. **DECIDED: `DETECTION_RATE` above 1.** The FMT and UG §9.2 say 0 to 1, but
    318 rows have values up to 1.76. They are *exactly* the 318
    `Burst rate` rows (file `..1411120330_00920`, 2014-11-12 09:02:58 to
-   09:12:29). A likely explanation is that burst mode makes more than 10
-   measurements per 320 s, so the normalisation overflows, but **the UG does
-   not say so**. Options: (a) keep the rows and just report them,
+   09:12:29): all 318 are between 1.44 and 1.76, while `Normal rate` rows
+   never go above 1.00. So the values above 1 come with burst mode, which
+   takes a point about 8 times more often (median step 1.33 s, against
+   10.65 s in Normal rate). But a simple point count does not reproduce the
+   values: in a 320 s window there are about 25 densities in Normal rate
+   (index at most 1) and about 170 in Burst rate (index only about 1.6).
+   How the index is normalised **is not stated in the UG**, so the cause
+   stays open. Options: (a) keep the rows and just report them,
    (b) flag them as "out of documented range" without removing them,
    (c) remove them.
    **Decision: (b).** Rows are kept; any quality index outside 0–1 is
@@ -273,9 +278,9 @@ Two more points from CCR §7.2 that affect how results can be read:
 Related to section 7, point 1: CCR §4.4.3 says the cross-calibration
 quality is normalised by the theoretical number of MIP densities in Normal
 mode, so it "can be higher than 1" when burst-mode MIP data are used
-(capped at 1 there). That is the same mechanism suggested for MIP's
-`DETECTION_RATE` above 1, but the user guide still does not state it for
-`DETECTION_RATE`.
+(capped at 1 there). MIP's `DETECTION_RATE` above 1 may come from a
+similar normalisation, but the user guide does not say so, and section 7
+shows that a simple point count does not reproduce its values.
 
 ### 9.6 The MIP files for the same 6 days
 
