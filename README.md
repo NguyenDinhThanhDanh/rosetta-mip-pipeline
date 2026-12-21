@@ -5,7 +5,8 @@ electron density data from the Rosetta RPC-MIP mutual impedance probe.
 Each run records its inputs, parameters and cleaning results in a
 provenance file, so every output can be traced back to its sources.
 A second run compares MIP with the cross-calibrated MIP/LAP density on the
-days both datasets cover.
+days both datasets cover. An optional C++ reader does the reading about 40
+times faster, and tests check that it gives exactly the same results.
 
 ## Why I built it
 
@@ -42,7 +43,8 @@ user guide, is in [`docs/DATA_NOTES.md`](docs/DATA_NOTES.md).
 
 ## How to run it
 
-Requires Python 3.12 or newer, on Linux.
+Requires Python 3.12 or newer, on Linux. The optional C++ reader also needs a
+C++17 compiler (GCC 11 or newer; tested with GCC 13).
 
 ```bash
 git clone https://github.com/NguyenDinhThanhDanh/rosetta-mip-pipeline.git
@@ -50,11 +52,13 @@ cd rosetta-mip-pipeline
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pip install -e .                  # optional: build the C++ reader
 
 python -m scripts.download        # fetch the files listed in all data/sources*.txt
 python -m scripts.run_pipeline    # read, clean, resample, plot, write provenance
 python -m scripts.run_compare     # MIP vs cross-calibrated MIP/LAP (see Comparison)
 pytest                            # run the tests (synthetic fixtures, no download needed)
+python -m scripts.benchmark_reader  # optional: time the readers (about 5 minutes)
 ```
 
 Settings (file lists, window size, column names, output folder) are in
@@ -132,6 +136,75 @@ Per day, the window median ratio is between 0.936 (22 September) and 1.013
   points, 30 s tolerance. They are recorded in each run's provenance file.
 - The numbers are reported, not interpreted physically.
 
+## Optional C++ reader
+
+The table reader exists twice: in Python ([`mip/reader.py`](mip/reader.py),
+the reference) and in C++17 ([`src/fastreader.cpp`](src/fastreader.cpp), a
+pybind11 module). Both make the same checks in the same order and return the
+same DataFrame, or the same error message. Set `reader_backend: cpp` in
+`config.yaml` (the default is `python`), or call
+`read_table(..., backend="cpp")`. If the module is not built, the Python
+reader runs instead, with a warning. Each run's `provenance.json` records
+which reader was used.
+
+**How it works**
+
+- Python reads the file and passes its bytes to C++ without copying them
+  (a `memoryview`). The C++ does no file I/O, so it could read a
+  memory-mapped file without any change.
+- Numbers are parsed with `std::from_chars` straight into the NumPy arrays
+  returned to Python. The GIL is released while parsing.
+- Times are parsed in C++ too, not with `pandas.to_datetime`: with this
+  format pandas also accepts `now`, `today` and second 60, so the C++ reader
+  would have been less strict than the Python one.
+- Text columns hold only a few distinct values (modes, rates), so one Python
+  string is made per distinct value and shared by its rows. Before this
+  change, creating these strings was the largest cost.
+
+**How "the same" is checked** ([`tests/test_fastreader.py`](tests/test_fastreader.py))
+
+- Every reader test runs on both backends.
+- DataFrames are compared with no float tolerance, error messages character
+  for character, on: the fixture; broken files (wrong size, missing CR,
+  non-ASCII byte, bad number, bad time); 47 tricky fields (`+5`, `nan(1)`,
+  `1e400`, leap days, unusual whitespace...); and 3,000 random tables.
+- The tests themselves were checked by planting 5 bugs in the C++: each one
+  made tests fail.
+- CI also runs the reader tests on a debug build with AddressSanitizer and
+  UndefinedBehaviorSanitizer. Both were checked to report a planted bug (an
+  out-of-bounds read, a signed overflow).
+
+Matching the two backends made the Python reader stricter in four places, none
+of which occurs in the real data. Each of these now raises `ReaderError`:
+
+- a non-ASCII byte;
+- an integer outside the int64 range;
+- an underscore in a number (`float("1_000")` is valid Python);
+- a time with a short part (`strptime` accepts `2014-1-9t4:5:7.3`).
+
+**Benchmark** (`python -m scripts.benchmark_reader`): a synthetic table in the
+MIP format (1,000,000 rows, 128 MB), read from file to DataFrame; median of 5
+interleaved runs.
+
+| Reader | Median | Speed-up | Same DataFrame |
+|---|---:|---:|---|
+| Python reader | 40.8 s | 1× | yes |
+| `pandas.read_fwf` (no checks) | 13.3 s | 3.1× | yes |
+| C++ reader | 1.02 s | 40× | yes |
+| C++ parse only, no DataFrame | 0.82 s | 50× | – |
+
+Intel Core i5-6200U laptop (2 cores, 4 threads), Ubuntu 24.04, Python 3.12.3,
+pandas 3.1.1, GCC 13.3 with `-O2`. The laptop was in normal desktop use during
+the runs. Interleaving gives each reader the same conditions, but absolute
+times vary: a quieter run gave 31.7 s for the Python reader.
+
+`read_fwf` is 3 times faster than the Python loop and returns the same values,
+but it checks nothing: no file size, CR LF, ASCII or time format check. The
+C++ reader is about 13 times faster than `read_fwf` and keeps every check. For
+the data used here (16 files, 127,475 rows) the Python reader takes about 3 s,
+so the C++ reader is not needed at this size. It becomes useful for the full
+mission archive.
+
 ## Design choices
 
 - **Own PDS3 label parser** ([`mip/label.py`](mip/label.py)): small and
@@ -147,7 +220,9 @@ Per day, the window median ratio is between 0.936 (22 September) and 1.013
 - **Provenance file for every run**, so any plot can be traced to exact inputs,
   code version and parameters.
 - **Synthetic test fixtures:** tests use a tiny hand-written label and table,
-  so they run in under a second without downloading anything.
+  so they run in seconds without downloading anything.
+- **Optional C++ reader, proven identical:** same checks and error messages as
+  the Python reader, compared by tests on both backends.
 
 ## Code layout
 
@@ -160,7 +235,9 @@ mip/dataset.py      load one dataset from its sources list: read, check, stack, 
 mip/compare.py      MIP vs cross-calibrated: window and point alignment, ratio metrics
 mip/plot.py         density plot and comparison plots
 mip/provenance.py   checksums and provenance record
-scripts/            download.py, run_pipeline.py, run_compare.py
+src/fastreader.cpp  C++ version of the reader (module mip._fastreader)
+CMakeLists.txt      build of the C++ reader, run by pip through pyproject.toml
+scripts/            download.py, run_pipeline.py, run_compare.py, benchmark_reader.py
 tests/              pytest suite and fixtures/
 ```
 
@@ -196,5 +273,7 @@ before moving to the next.
   matching cross-calibrated and MIP datasets.
 - **More mission phases:** only a few days of the prelanding phase are used;
   the escort and extension datasets use the same format.
-- **Volume:** the reader converts row by row, which is clear but slow; the full
-  mission would need a vectorised reader.
+- **Volume:** the Python reader takes about 40 s per million rows on the
+  machine above, the optional C++ reader about 1 s. Possible next steps there:
+  memory-mapped input (the C++ already accepts any buffer), and prebuilt
+  wheels (cibuildwheel) so that no compiler is needed.

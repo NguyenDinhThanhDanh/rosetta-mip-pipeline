@@ -55,6 +55,10 @@ The reader must match file names case-insensitively.
   without quotes (but with trailing spaces, to strip).
 - `FILE_RECORDS` and `ROWS` in the label equal the actual number of rows in
   every file. The reader should check this and fail if not.
+- Times are written `YYYY-MM-DDThh:mm:ss.sss`, every part at full width, and
+  the tables are pure ASCII. Both were checked on all files used, MIP and
+  cross-calibrated. The reader refuses any other time layout and any
+  non-ASCII byte.
 
 ## 4. Columns (from `MIP_DENSITY.FMT`)
 
